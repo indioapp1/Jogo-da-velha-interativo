@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>✨ Tic-Tac-Toe 3D | Jogo da Velha com Partículas Cósmicas</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Segoe UI', 'Poppins', 'Orbitron', 'Arial', sans-serif;
+      background: radial-gradient(circle at center, #0a0f1e, #000000);
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      perspective: 1200px;
+    }
+
+    /* Container principal com estilo holográfico */
+    #game {
+      position: relative;
+      z-index: 20;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 64px;
+      padding: 20px 40px 40px 40px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6), 0 0 0 2px rgba(0, 255, 255, 0.2) inset, 0 0 20px rgba(0, 255, 255, 0.3);
+      border: 1px solid rgba(0, 255, 255, 0.5);
+      transition: transform 0.2s ease;
+      transform-style: preserve-3d;
+    }
+
+    h1 {
+      font-size: 3rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-shadow: 0 0 15px #0ff, 0 0 30px #0ff;
+      background: linear-gradient(135deg, #fff, #0ff, #a0f);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 10px;
+    }
+
+    /* Tabuleiro futurista */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 110px);
+      grid-template-rows: repeat(3, 110px);
+      gap: 14px;
+      margin: 20px 0;
+      justify-content: center;
+      perspective: 600px;
+    }
+
+    .cell {
+      width: 110px;
+      height: 110px;
+      background: rgba(12, 20, 35, 0.85);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 4rem;
+      font-weight: bold;
+      font-family: 'Orbitron', monospace;
+      cursor: pointer;
+      border-radius: 24px;
+      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.4), 0 0 0 1px rgba(0, 255, 255, 0.3);
+      color: white;
+      text-shadow: 0 0 8px cyan;
+      transform: translateZ(10px);
+    }
+
+    .cell:hover {
+      background: rgba(30, 80, 120, 0.8);
+      transform: scale(1.02) translateZ(18px);
+      box-shadow: 0 12px 25px rgba(0,200,255,0.4), 0 0 0 2px #0ff;
+    }
+
+    /* Efeitos especiais para X e O */
+    .cell[data-value="X"] {
+      color: #4efff0;
+      text-shadow: 0 0 15px #0ff, 0 0 5px #fff;
+    }
+    .cell[data-value="O"] {
+      color: #ff66cc;
+      text-shadow: 0 0 15px #f0f, 0 0 5px #ffccff;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 12px 32px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 60px;
+      background: linear-gradient(95deg, #00c3ff, #2b6ef0);
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 5px 15px rgba(0, 195, 255, 0.4);
+      letter-spacing: 1px;
+      backdrop-filter: blur(2px);
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      background: linear-gradient(95deg, #0ff, #3a86ff);
+      box-shadow: 0 0 18px #0ff;
+    }
+
+    /* Status message flutuante */
+    .status {
+      margin-top: 5px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      background: rgba(0,0,0,0.6);
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 40px;
+      backdrop-filter: blur(8px);
+      border-left: 3px solid cyan;
+    }
+
+    /* Responsivo */
+    @media (max-width: 550px) {
+      .board {
+        grid-template-columns: repeat(3, 75px);
+        grid-template-rows: repeat(3, 75px);
+        gap: 8px;
+      }
+      .cell {
+        width: 75px;
+        height: 75px;
+        font-size: 2.8rem;
+      }
+      h1 { font-size: 2rem; }
+      #game { padding: 15px 20px 30px; }
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div id="game">
+  <h1>⚡ JOGO DA VELHA 3D ⚡</h1>
+  <div class="status" id="gameStatus">✨ Sua vez (X) ✨</div>
+  <div class="board" id="board"></div>
+  <button id="resetButton">⟳ REINICIAR PARTIDA ⟳</button>
+</div>
+
+<script>
+  (function(){
+    // --------------------------------------------------------------
+    // LÓGICA PRINCIPAL DO JOGO DA VELHA (com IA aleatória e sofisticação)
+    // --------------------------------------------------------------
+    let cells = Array(9).fill(null);
+    let gameActive = true;
+    let currentPlayer = "X";       // X sempre começa (humano)
+    let aiTimeout = null;
+
+    const boardElement = document.getElementById("board");
+    const statusDiv = document.getElementById("gameStatus");
+
+    // Funções auxiliares do jogo
+    function updateStatusMessage() {
+      if (!gameActive) return;
+      if (currentPlayer === "X") {
+        statusDiv.innerHTML = "🌟 SUA VEZ (X) 🌟";
+        statusDiv.style.color = "#a0f0ff";
+      } else {
+        statusDiv.innerHTML = "🤖 IA PENSANDO (O) ... 🤖";
+        statusDiv.style.color = "#ff99cc";
+      }
+    }
+
+    function checkWinner(boardState, player) {
+      const winPatterns = [
+        [0,1,2], [3,4,5], [6,7,8],
+        [0,3,6], [1,4,7], [2,5,8],
+        [0,4,8], [2,4,6]
+      ];
+      return winPatterns.some(pattern => pattern.every(index => boardState[index] === player));
+    }
+
+    function isBoardFull(boardState) {
+      return boardState.every(cell => cell !== null);
+    }
+
+    // Anima efeito visual na célula vencedora (opcional, só pra alegria)
+    function highlightWinCombo(winnerPlayer) {
+      const winPatterns = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      for(let pattern of winPatterns) {
+        if(pattern.every(idx => cells[idx] === winnerPlayer)) {
+          pattern.forEach(idx => {
+            const cellDiv = boardElement.children[idx];
+            if(cellDiv) {
+              cellDiv.style.transition = "0.2s";
+              cellDiv.style.boxShadow = "0 0 0 3px gold, 0 0 20px 5px rgba(255,215,0,0.8)";
+              cellDiv.style.transform = "scale(1.03) translateZ(25px)";
+            }
+          });
+          break;
+        }
+      }
+    }
+
+    function endGame(winner) {
+      gameActive = false;
+      if (winner === "X") {
+        statusDiv.innerHTML = "🏆 VOCÊ VENCEU! 🏆";
+        statusDiv.style.color = "#4efff0";
+        highlightWinCombo("X");
+      } else if (winner === "O") {
+        statusDiv.innerHTML = "💀 MÁQUINA VENCEU! 💀";
+        statusDiv.style.color = "#ff66cc";
+        highlightWinCombo("O");
+      } else {
+        statusDiv.innerHTML = "🤝 EMPATE! 🤝";
+        statusDiv.style.color = "#ffcc66";
+      }
+      if (aiTimeout) clearTimeout(aiTimeout);
+    }
+
+    function handleMove(index, player, fromAI = false) {
+      if (!gameActive) return false;
+      if (cells[index] !== null) return false;
+      if (currentPlayer !== player) return false;
+
+      // Aplica movimento
+      cells[index] = player;
+      renderBoard();
+
+      // Verifica vitória
+      if (checkWinner(cells, player)) {
+        endGame(player);
+        return true;
+      }
+      
+      // Verifica empate
+      if (isBoardFull(cells)) {
+        endGame(null);
+        return true;
+      }
+
+      // Troca jogador
+      currentPlayer = (currentPlayer === "X") ? "O" : "X";
+      updateStatusMessage();
+      
+      // Se o jogo ainda estiver ativo e a vez for da IA, chama IA
+      if (gameActive && currentPlayer === "O") {
+        if (aiTimeout) clearTimeout(aiTimeout);
+        aiTimeout = setTimeout(() => {
+          if (gameActive && currentPlayer === "O") {
+            aiMove();
+          }
+        }, 280);
+      }
+      return true;
+    }
+
+    // IA inteligente? Melhorada: prioriza bloquear vitória do adversário e vencer se possível (MiniMind lite)
+    // Mas mantendo estilo aleatório estratégico: faz melhor que aleatório puro!
+    function getStrategicMove(board) {
+      // 1. Verificar se IA pode vencer agora
+      for (let i = 0; i < 9; i++) {
+        if (board[i] === null) {
+          let testBoard = [...board];
+          testBoard[i] = "O";
+          if (checkWinner(testBoard, "O")) return i;
+        }
+      }
+      // 2. Bloquear vitória do adversário (X)
+      for (let i = 0; i < 9; i++) {
+        if (board[i] === null) {
+          let testBoard = [...board];
+          testBoard[i] = "X";
+          if (checkWinner(testBoard, "X")) return i;
+        }
+      }
+      // 3. Pegar centro se disponível (estratégia clássica)
+      if (board[4] === null) return 4;
+      // 4. Pegar cantos estratégicos
+      const corners = [0,2,6,8];
+      const availableCorners = corners.filter(c => board[c] === null);
+      if (availableCorners.length) {
+        return availableCorners[Math.floor(Math.random() * availableCorners.length)];
+      }
+      // 5. Restante aleatório
+      const empties = board.reduce((arr, val, idx) => val === null ? [...arr, idx] : arr, []);
+      if (empties.length === 0) return null;
+      return empties[Math.floor(Math.random() * empties.length)];
+    }
+
+    function aiMove() {
+      if (!gameActive) return;
+      if (currentPlayer !== "O") return;
+
+      const emptyIndices = cells.reduce((arr, val, idx) => val === null ? [...arr, idx] : arr, []);
+      if (emptyIndices.length === 0) return;
+
+      let moveIndex = getStrategicMove(cells);
+      // fallback segurança
+      if (moveIndex === null || cells[moveIndex] !== null) {
+        const remaining = cells.reduce((arr, val, idx) => val === null ? [...arr, idx] : arr, []);
+        if (remaining.length) moveIndex = remaining[Math.floor(Math.random() * remaining.length)];
+        else return;
+      }
+
+      // Efeito suave visual para dar tempo de reação
+      handleMove(moveIndex, "O", true);
+    }
+
+    function renderBoard() {
+      if (!boardElement) return;
+      // Limpa mas mantém referências
+      while(boardElement.firstChild) boardElement.removeChild(boardElement.firstChild);
+      
+      for (let i = 0; i < cells.length; i++) {
+        const cellValue = cells[i];
+        const cellDiv = document.createElement("div");
+        cellDiv.classList.add("cell");
+        if (cellValue === "X") {
+          cellDiv.innerText = "✖";
+          cellDiv.setAttribute("data-value", "X");
+        } else if (cellValue === "O") {
+          cellDiv.innerText = "●";
+          cellDiv.setAttribute("data-value", "O");
+        } else {
+          cellDiv.innerText = "";
+          cellDiv.setAttribute("data-value", "");
+        }
+        cellDiv.onclick = (function(idx) {
+          return function() {
+            if (gameActive && currentPlayer === "X") {
+              handleMove(idx, "X");
+            }
+          };
+        })(i);
+        boardElement.appendChild(cellDiv);
+      }
+    }
+
+    function resetGame() {
+      // Cancela IA pendente
+      if (aiTimeout) {
+        clearTimeout(aiTimeout);
+        aiTimeout = null;
+      }
+      cells = Array(9).fill(null);
+      gameActive = true;
+      currentPlayer = "X";   // humano sempre começa
+      updateStatusMessage();
+      renderBoard();
+      
+      // Remove qualquer destaque extra de células
+      for (let i = 0; i < boardElement.children.length; i++) {
+        const child = boardElement.children[i];
+        child.style.boxShadow = "";
+        child.style.transform = "";
+      }
+      statusDiv.style.color = "#ffffff";
+    }
+
+    // Inicializar tabuleiro
+    renderBoard();
+    updateStatusMessage();
+
+    // Botão reset manual
+    const resetBtn = document.getElementById("resetButton");
+    if(resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        resetGame();
+      });
+    }
+
+    // --------------------------------------------------------------
+    //    FUNDO 3D DINÂMICO COM ESTRELAS EM MOVIMENTO HIPNÓTICO
+    // --------------------------------------------------------------
+    const canvas = document.getElementById("bg");
+    const ctx = canvas.getContext("2d");
+    
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", () => {
+      resizeCanvas();
+      initParticles();
+    });
+    
+    let particles = [];
+    let starsField = [];
+    
+    function initParticles() {
+      particles = [];
+      const PARTICLE_COUNT = 180;
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        particles.push({
+          x: (Math.random() - 0.5) * 2000,   // distribuição ampla
+          y: (Math.random() - 0.5) * 1200,
+          z: Math.random() * 1500 + 100,
+          speed: 1 + Math.random() * 3,
+          colorHue: Math.random() * 360,
+        });
+      }
+      // estrelas de fundo estáticas com brilho
+      starsField = [];
+      for (let i = 0; i < 400; i++) {
+        starsField.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          radius: Math.random() * 2,
+          alpha: 0.3 + Math.random() * 0.7,
+          blinkSpeed: 0.3 + Math.random() * 2,
+        });
+      }
+    }
+    
+    let time = 0;
+    
+    function draw3DBackground() {
+      if (!ctx) return;
+      // fundo gradiente espacial profundo
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, "#020617");
+      grad.addColorStop(0.5, "#0a0f2a");
+      grad.addColorStop(1, "#000000");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // desenha estrelas estáticas cintilantes
+      starsField.forEach(star => {
+        const twinkle = 0.5 + Math.sin(time * star.blinkSpeed) * 0.3;
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 240, 200, ${star.alpha * twinkle})`;
+        ctx.fill();
+      });
+      
+      // partículas 3D estilo "passeio espacial"
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      
+      particles.forEach(p => {
+        // move em direção ao observador
+        p.z -= p.speed * 2.2;
+        if (p.z <= 20) {
+          p.z = 1400 + Math.random() * 400;
+          p.x = (Math.random() - 0.5) * 1800;
+          p.y = (Math.random() - 0.5) * 1200;
+          p.colorHue = (p.colorHue + 30) % 360;
+        }
+        
+        // perspectiva: quanto menor o z, mais perto e maior
+        const scale = 400 / p.z;
+        const x2d = centerX + p.x * scale;
+        const y2d = centerY + p.y * scale;
+        const size = Math.max(1.5, 8 * (1 - p.z / 1500));
+        
+        if (x2d > -50 && x2d < canvas.width + 50 && y2d > -50 && y2d < canvas.height + 50) {
+          const brightness = 0.7 + (1 - p.z / 1500) * 1.2;
+          const hue = (p.colorHue + time * 5) % 360;
+          ctx.beginPath();
+          ctx.arc(x2d, y2d, size, 0, Math.PI * 2);
+          // Efeito neon radiante
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = `hsl(${hue}, 100%, 60%)`;
+          ctx.fillStyle = `hsla(${hue}, 95%, 65%, ${brightness * 0.8})`;
+          ctx.fill();
+          // brilho interno
+          ctx.beginPath();
+          ctx.arc(x2d, y2d, size * 0.5, 0, Math.PI * 2);
+          ctx.fillStyle = `white`;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      });
+      
+      // Adiciona anéis de luz em torno do tabuleiro (efeito extra no canvas)
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      const gradRing = ctx.createRadialGradient(centerX, centerY, 150, centerX, centerY, 400);
+      gradRing.addColorStop(0, "rgba(0, 180, 255, 0.08)");
+      gradRing.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = gradRing;
+      ctx.fillRect(0,0, canvas.width, canvas.height);
+      
+      time += 0.016; // suave incremento
+      requestAnimationFrame(draw3DBackground);
+    }
+    
+    resizeCanvas();
+    initParticles();
+    draw3DBackground();
+    
+    // efeito adicional: mouse parallax super sutil no tabuleiro (opcional)
+    document.body.addEventListener('mousemove', (e) => {
+      const gameDiv = document.getElementById('game');
+      if (!gameDiv) return;
+      const xAxis = (window.innerWidth / 2 - e.pageX) / 55;
+      const yAxis = (window.innerHeight / 2 - e.pageY) / 55;
+      gameDiv.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis * -1}deg) translateZ(10px)`;
+    });
+    
+    // reset visual ao sair do mouse
+    document.body.addEventListener('mouseleave', () => {
+      const gameDiv = document.getElementById('game');
+      if (gameDiv) gameDiv.style.transform = `rotateY(0deg) rotateX(0deg) translateZ(0px)`;
+    });
+    
+    // Ajuste extra para garantir que IA não cause conflito pós-reset visual
+    window.resetGame = resetGame;  // fallback global seguro
+    
+    // Bloqueio de cliques durante animação IA? não necessário, handleMove já verifica currentPlayer.
+    // Expor funções de debug limpo
+    console.log("✨ JOGO DA VELHA 3D CARREGADO — Dimensão cósmica ativada ✨");
+  })();
+</script>
+</body>
+</html>
